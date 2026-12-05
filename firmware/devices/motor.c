@@ -87,19 +87,22 @@ motor_status_t motors_init(void) {
     return MOTOR_STATUS_OK;
 }
 
-static motor_status_t motor_set_direction(motor_id_t motor_id, bool forward) {
+static motor_status_t motor_set_direction(motor_id_t motor_id, int8_t direction) {
     if (motor_id >= MOTOR_COUNT) {
         return MOTOR_STATUS_ERROR;
     }
 
     const motor_config_t *motor = &motor_configs[motor_id];
 
-    if (forward) {
+    if (direction == 1) {
         gpio_write_pin(motor->in1_port, motor->in1_pin, GPIO_PIN_HIGH);
         gpio_write_pin(motor->in2_port, motor->in2_pin, GPIO_PIN_LOW);
-    } else {
+    } else if (direction == -1) {
         gpio_write_pin(motor->in1_port, motor->in1_pin, GPIO_PIN_LOW);
         gpio_write_pin(motor->in2_port, motor->in2_pin, GPIO_PIN_HIGH);
+    } else {
+        gpio_write_pin(motor->in1_port, motor->in1_pin, GPIO_PIN_LOW);
+        gpio_write_pin(motor->in2_port, motor->in2_pin, GPIO_PIN_LOW);
     }
 
     return MOTOR_STATUS_OK;
@@ -129,20 +132,18 @@ motor_status_t motor_all_update(void) {
         
         // the time it takes for the next CCR update.
         uint16_t delay_time_us = 1000000U / PWM_FREQUENCY_HZ; // convert to microseconds
-        bool current_direction = (motor_states[i].applied_duty_cycle > 0);
-        bool target_direction = (motor_states[i].target_duty_cycle > 0);
+        int8_t current_direction = signum(motor_states[i].applied_duty_cycle);
+        int8_t target_direction = signum(motor_states[i].target_duty_cycle);
         
         // If the direction has changed, stop the motor first, wait for 100 us and then reverse direction
-        if ((motor_states[i].applied_duty_cycle != 0) && 
-            (motor_states[i].target_duty_cycle != 0) && 
-            (current_direction ^ target_direction)) {
+        if (current_direction != target_direction) {
             pwm_status_t duty_cycle_status = pwm_set_duty_cycle(motor->timer, motor->channel, 0U);
             if (duty_cycle_status != PWM_STATUS_OK) {
                 return MOTOR_STATUS_ERROR;
             }
             delay_us(delay_time_us);
         }
-        uint8_t magnitude = (uint8_t)(target_direction ? motor_states[i].target_duty_cycle : -motor_states[i].target_duty_cycle);
+        uint8_t magnitude = (uint8_t)(target_direction * motor_states[i].target_duty_cycle);
 
         motor_status_t direction_status = motor_set_direction(motor->id, target_direction);
         if (direction_status != MOTOR_STATUS_OK) {
