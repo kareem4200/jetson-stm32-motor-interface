@@ -38,3 +38,12 @@ void delay_ms(uint32_t ms) {
         delay_us(1000U);
     }
 }
+
+int8_t signum(int8_t n) {
+    if (n > 0) {
+        return 1;
+    } else if (n < 0) {
+        return -1;
+    }
+    return 0;
+}
