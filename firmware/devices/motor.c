@@ -116,10 +116,6 @@ motor_status_t motor_set_duty_cycle(motor_id_t motor_id, int8_t duty) {
     if (duty < -100 || duty > 100) {
         return MOTOR_STATUS_ERROR;
     }
-    
-    if (duty == 0) {
-        return motor_stop(motor_id);
-    }
 
     motor_states[motor_id].target_duty_cycle = duty;
     
