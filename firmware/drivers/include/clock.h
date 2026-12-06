@@ -3,6 +3,7 @@
 
 #include "stm32f401xc.h"
 #include <stdint.h>
+#include <stdbool.h>
 
 #define CLOCK_STARTUP_POLL_LIMIT 1000000U
 

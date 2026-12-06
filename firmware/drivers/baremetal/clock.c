@@ -9,6 +9,10 @@ static const uint32_t APB_PRESCALER_TABLE[8] = {
     1U, 1U, 1U, 1U, 2U, 4U, 8U, 16U
 };
 
+static const uint32_t PLLP_PRESCALER_TABLE[4] = {
+    2U, 4U, 6U, 8U
+};
+
 static clock_status_t clock_hsi_init() {
     uint32_t timeout = CLOCK_STARTUP_POLL_LIMIT;
     // enable the HSI clock and wait for the RDY flag
@@ -76,7 +80,6 @@ clock_status_t clock_init(clock_src_t clk_src, clock_src_t pll_src) {
                 return CLOCK_ERROR_TIMEOUT;
             }
 
-            // select HSI as system clock (SW = 00) and wait for it to be used
             timeout = CLOCK_STARTUP_POLL_LIMIT;
             RCC->CFGR = ((RCC->CFGR & ~RCC_CFGR_SW) | RCC_CFGR_SW_HSE);
             while (((RCC->CFGR & RCC_CFGR_SWS) >> RCC_CFGR_SWS_Pos) != 1U) {
@@ -125,7 +128,7 @@ clock_status_t clock_init(clock_src_t clk_src, clock_src_t pll_src) {
             // flash register depending on operating voltage
             // and CPU (HCLK) frequency (set to maximum 84 MHz) 
             // see table 6 and table 20 in reference manual
-            FLASH->ACR = (FLASH->ACR & 0U) | FLASH_ACR_LATENCY_2WS;
+            FLASH->ACR = (FLASH->ACR & ~FLASH_ACR_LATENCY_Msk) | FLASH_ACR_LATENCY_2WS;
             // the mask covers only 3 bits and the actual bits are 4 in the register
             // discrepancy between ST header and ref manual but works for me I only need 2 bits
             timeout = CLOCK_STARTUP_POLL_LIMIT;
@@ -173,41 +176,65 @@ clock_status_t clock_init(clock_src_t clk_src, clock_src_t pll_src) {
 }
 
 uint32_t clock_get_hclk_hz(void) {
-    // TODO: check the current clock source and return the correct frequency based on that
-    uint32_t sysclk_hz = 16000000U; // HSI frequency (hardcoded for now)
-    uint32_t hpre = (RCC->CFGR & RCC_CFGR_HPRE) >> RCC_CFGR_HPRE_Pos;
+    bool hsi = ((RCC->CFGR & RCC_CFGR_SWS_Msk) >> RCC_CFGR_SWS_Pos) == 0U;
+    bool hse = ((RCC->CFGR & RCC_CFGR_SWS_Msk) >> RCC_CFGR_SWS_Pos) == 1U;
+    bool pll = ((RCC->CFGR & RCC_CFGR_SWS_Msk) >> RCC_CFGR_SWS_Pos) == 2U;
+    uint8_t hpre_idx = (RCC->CFGR & RCC_CFGR_HPRE) >> RCC_CFGR_HPRE_Pos;
+    uint32_t hpre = AHB_PRESCALER_TABLE[hpre_idx];
 
-    return sysclk_hz / AHB_PRESCALER_TABLE[hpre];
+    if(hsi) {
+        return 16000000U / hpre;
+    } else if(hse) {
+        return 25000000U / hpre;
+    } else if(pll) {
+        bool pll_src = ((RCC->PLLCFGR & RCC_PLLCFGR_PLLSRC_Msk) >> RCC_PLLCFGR_PLLSRC_Pos);
+        uint8_t m = ((RCC->PLLCFGR & RCC_PLLCFGR_PLLM_Msk) >> RCC_PLLCFGR_PLLM_Pos);
+        uint16_t n = ((RCC->PLLCFGR & RCC_PLLCFGR_PLLN_Msk) >> RCC_PLLCFGR_PLLN_Pos);
+        uint8_t p_idx = ((RCC->PLLCFGR & RCC_PLLCFGR_PLLP) >> RCC_PLLCFGR_PLLP_Pos);
+        uint8_t p = PLLP_PRESCALER_TABLE[p_idx];
+
+        if(pll_src == true) {
+            // HSE source
+            uint32_t sysclk = ((25000000U / m) * n) / p;
+            return sysclk / hpre;
+        } else if(pll_src == false) {
+            // HSI source
+            uint32_t sysclk = ((16000000U / m) * n) / p;
+            return sysclk / hpre;
+        }
+    }
+
+    return 0U;
 }
 
 uint32_t clock_get_pclk_hz(clock_bus_t bus) {
-    uint32_t pprex = 0U;
+    uint32_t ppre_idx = 0U;
     if (bus == CLOCK_BUS_APB1) {
-        pprex = (RCC->CFGR & RCC_CFGR_PPRE1) >> RCC_CFGR_PPRE1_Pos;
+        ppre_idx = (RCC->CFGR & RCC_CFGR_PPRE1) >> RCC_CFGR_PPRE1_Pos;
     } else if (bus == CLOCK_BUS_APB2) {
-        pprex = (RCC->CFGR & RCC_CFGR_PPRE2) >> RCC_CFGR_PPRE2_Pos;
+        ppre_idx = (RCC->CFGR & RCC_CFGR_PPRE2) >> RCC_CFGR_PPRE2_Pos;
     } else {
-        return CLOCK_ERROR;
+        return 0U;
     }
 
     uint32_t hclk_hz = clock_get_hclk_hz();
 
-    return hclk_hz / APB_PRESCALER_TABLE[pprex];
+    return hclk_hz / APB_PRESCALER_TABLE[ppre_idx];
 }
 
 uint32_t clock_get_timerclk_hz(clock_bus_t bus) {
-    uint32_t pprex = 0U;
+    uint32_t ppre_idx = 0U;
     if (bus == CLOCK_BUS_APB1) {
-        pprex = (RCC->CFGR & RCC_CFGR_PPRE1) >> RCC_CFGR_PPRE1_Pos;
+        ppre_idx = (RCC->CFGR & RCC_CFGR_PPRE1) >> RCC_CFGR_PPRE1_Pos;
     } else if (bus == CLOCK_BUS_APB2) {
-        pprex = (RCC->CFGR & RCC_CFGR_PPRE2) >> RCC_CFGR_PPRE2_Pos;
+        ppre_idx = (RCC->CFGR & RCC_CFGR_PPRE2) >> RCC_CFGR_PPRE2_Pos;
     } else {
-        return CLOCK_ERROR;
+        return 0U;
     }
 
     uint32_t pclk_hz = clock_get_pclk_hz(bus);
 
-    if (APB_PRESCALER_TABLE[pprex] > 1U) {
+    if (APB_PRESCALER_TABLE[ppre_idx] > 1U) {
         return pclk_hz * 2U;
     } else {
         return pclk_hz;
