@@ -57,7 +57,7 @@ clock_status_t clock_init(clock_src_t clk_src, clock_src_t pll_src) {
 
     switch(clk_src) {
         case HSI_CLOCK:
-             status = clock_hsi_init();
+            status = clock_hsi_init();
 
             if(status == CLOCK_ERROR_TIMEOUT) {
                 return CLOCK_ERROR_TIMEOUT;
@@ -72,7 +72,13 @@ clock_status_t clock_init(clock_src_t clk_src, clock_src_t pll_src) {
                 }
                 timeout--;
             }
+            // configure the prescalers to no division
+            RCC->CFGR &= ~RCC_CFGR_HPRE;
+            RCC->CFGR &= ~RCC_CFGR_PPRE2;
+            RCC->CFGR &= ~RCC_CFGR_PPRE1;
+
             break;
+    
         case HSE_CLOCK:
             status = clock_hse_init();
 
@@ -88,7 +94,14 @@ clock_status_t clock_init(clock_src_t clk_src, clock_src_t pll_src) {
                 }
                 timeout--;
             }
+
+            // configure the prescalers to no division
+            RCC->CFGR &= ~RCC_CFGR_HPRE;
+            RCC->CFGR &= ~RCC_CFGR_PPRE2;
+            RCC->CFGR &= ~RCC_CFGR_PPRE1;
+
             break;
+            
         case PLL_CLOCK:
             if(((RCC->CFGR & RCC_CFGR_SWS) >> RCC_CFGR_SWS_Pos) != 2U) {
                 RCC->CR &= ~RCC_CR_PLLON;  // make sure PLL is disabled
