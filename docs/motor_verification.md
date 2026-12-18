@@ -170,54 +170,13 @@ The sequence and register writes are checked in code and stm32 register view. Th
 - [ x ] `motors_stop_all()` stops active motor drive.
 - [ x ] `test_api_passed = 1`.
 
-<!-- ## 6. Basic Safety Verification
+## 7. Limitations and Observations
 
-These checks require physical inspection or observation in addition to the test application.
+- Interesting observation is while playing around with pwm frequencies, I noticed that the 
+higher the frequency, the slower the motor spins, at the same duty cycle. The reasonable explanation I found online is that this is due to the L298N old bipolar transistors which has a finite switching time and the higher the pwm frequency, the more the switching frequency and the more time L298N spends in the transition region where it is not fully on or off, which results in less effective voltage being applied to the motor.
 
-| Test | Expected | Result |
-|---|---|---|
-| Safe MCU startup | No unintended motor activation | NOT TESTED |
-| Hardware enable-line state | Defined safe state during reset | NOT TESTED |
-| Zero duty | PWM command inactive | NOT TESTED |
-| Individual stop | Selected motor's drive inputs inactive | NOT TESTED |
-| Stop all | All motor-drive commands inactive | NOT TESTED |
-| Physical power cutoff | Motor supply can be disconnected immediately | NOT TESTED |
+- At 10 KHz PWM frequency the motors start spinning at 65% duty cycle less than that it buzzes without spinnning.
 
-### Not yet implemented or fully verified
+- The actual PWM frequency and duty-cycle accuracy were not accurately measured wth osciliscope.
 
-- 200 ms communication-command timeout.
-- Independent watchdog.
-- Duty ramping.
-- Fault-state handling and recovery.
-- USB disconnection safety.
-
-These are future safety milestones, not results from this test application.
-
-## 7. Issues and Observations
-
-| Test ID | Motor / module | Observation | Action / status |
-|---|---|---|---|
-| | | | |
-
-## 8. Final Results
-
-| Stage | Result | Firmware commit |
-|---|---|---|
-| A — PWM configuration | NOT TESTED | |
-| B — PWM duty commands | NOT TESTED | |
-| C — Individual motors | NOT TESTED | |
-| D — Four-motor integration | NOT TESTED | |
-| Manual safety checks | NOT TESTED | |
-
-**Overall result:** NOT TESTED
-
-### Verification limitations
-
-- Actual PWM frequency and duty-cycle accuracy were not independently measured.
-- Actual direction-reversal dead time was not measured.
-- No encoder feedback is available for quantitative speed verification.
-- Debugger register values establish configuration, not physical signal timing.
-- `test_api_passed` indicates completion without detected API errors, not successful physical verification.
-- The full communication and motor safety mechanisms remain pending.
-
-**Next milestone:** Complete wiring and README documentation, then begin TinyUSB CDC integration. -->
+- Actual direction-reversal dead time was not measured. I only estimated it as a delay of the full PWM cycle as a worst case scenario. But physically I cannot ensure that the motor has actually stopped, it happens super fast.
