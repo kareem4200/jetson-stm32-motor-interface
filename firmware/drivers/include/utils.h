@@ -1,5 +1,3 @@
-#include "stm32f401xc.h"
-#include "clock.h"
 #include <stdint.h>
 
 void delay_init(void);

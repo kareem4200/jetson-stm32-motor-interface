@@ -1,6 +1,8 @@
+#include <stdint.h>
+
+#include "stm32f401xc.h"
 #include "utils.h"
 #include "clock.h"
-#include <stdint.h>
 
 /*
 source: https://www.youtube.com/watch?v=Fw-tKueeFHU&list=PLOAfeGId0YgbJykQvD8zGG1y5WmeubdYF&index=23

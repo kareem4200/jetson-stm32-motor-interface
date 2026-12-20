@@ -1,10 +1,9 @@
 #ifndef DRIVERS_GPIO_H_
 #define DRIVERS_GPIO_H_
 
-#include "stm32f401xc.h"
-#include <stdbool.h>
 #include <stdint.h>
-#include <stddef.h>
+
+#include "stm32f401xc.h"
 
 typedef enum {
     GPIO_STATUS_OK,

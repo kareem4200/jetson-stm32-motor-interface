@@ -1,9 +1,11 @@
+#include <stdbool.h>
+#include <stddef.h>
+
 #include "motor.h"
-#include "board.h"
 #include "gpio.h"
 #include "pwm.h"
+#include "utils.h"
 #include "stm32f401xc.h"
-#include <stddef.h>
 
 
 static motor_state_t motor_states[4] = {

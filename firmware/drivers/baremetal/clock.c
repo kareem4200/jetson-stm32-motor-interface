@@ -1,3 +1,6 @@
+#include <stdbool.h>
+
+#include "stm32f401xc.h"
 #include "clock.h"
 
 static const uint32_t AHB_PRESCALER_TABLE[16] = {

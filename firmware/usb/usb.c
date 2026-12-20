@@ -1,8 +1,10 @@
-#include "clock.h"
+#include <stdbool.h>
+#include <stdint.h>
+
 #include "gpio.h"
 #include "usb.h"
-
 #include "tusb.h"
+#include "stm32f401xc.h"
 
 
 static const gpio_config_t usb_pins_config = {

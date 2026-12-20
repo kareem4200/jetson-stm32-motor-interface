@@ -1,3 +1,6 @@
+#include <stddef.h>
+#include <stdbool.h>
+
 #include "pwm.h"
 
 // my application only needs TIM1, TIM2, TIM3. Timers 9-11 have less than 4 channels and

@@ -1,9 +1,6 @@
-#include "stm32f401xc.h"
-#include "pwm.h"
-#include "gpio.h"
-#include "board.h"
-#include "utils.h"
 #include <stdint.h>
+
+#include "board.h"
 
 #define PWM_FREQUENCY_HZ  10000U
 

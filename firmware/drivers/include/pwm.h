@@ -1,11 +1,11 @@
 #ifndef DRIVERS_PWM_H_
 #define DRIVERS_PWM_H_
 
+#include <stdint.h>
+
 #include "stm32f401xc.h"
 #include "clock.h"
-#include <stdint.h>
-#include <stddef.h>
-#include <stdbool.h>
+
 
 // TODO: use better error codes later
 typedef enum {
