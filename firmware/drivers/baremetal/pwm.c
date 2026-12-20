@@ -2,6 +2,14 @@
 #include <stdbool.h>
 
 #include "pwm.h"
+#include "clock.h"
+
+struct timer_clk_bus_mapping {
+    TIM_TypeDef *timer;
+    int8_t num_channels;
+    clock_bus_t bus;
+    uint32_t rcc_apbenr_mask;
+};
 
 // my application only needs TIM1, TIM2, TIM3. Timers 9-11 have less than 4 channels and
 // the switch statement below does not handle the case if a user inputs a wrong channel
