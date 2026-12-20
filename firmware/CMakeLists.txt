@@ -11,6 +11,10 @@ set(CMAKE_C_FLAGS_DEBUG   "-O0 -g3")
 set(CMAKE_C_FLAGS_RELEASE "-Os")
 set(CMAKE_ASM_FLAGS_DEBUG "-g3")
 
+set(TINYUSB_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../3rd_party/tinyusb)
+
+include("${TINYUSB_DIR}/src/CMakeLists.txt")
+
 add_executable(firmware
     app/main.c
     drivers/baremetal/gpio.c
@@ -19,9 +23,12 @@ add_executable(firmware
     drivers/baremetal/utils.c
     devices/motor.c
     bsp/board.c
+    usb/usb.c
+    usb/usb_descriptors.c
     startup/startup_stm32f401xx.S
     startup/syscall.c
     startup/sysmem.c
+    startup/system_stm32f4xx.c
 )
 
 target_include_directories(firmware PRIVATE
@@ -30,7 +37,35 @@ target_include_directories(firmware PRIVATE
     drivers/include
     devices/include
     bsp/include
+    usb/
 )
+
+tinyusb_sources_get(TINYUSB_SOURCES)
+
+add_library(tinyusb STATIC ${TINYUSB_SOURCES})
+
+target_sources(tinyusb PRIVATE
+    "${TINYUSB_DIR}/src/portable/synopsys/dwc2/dcd_dwc2.c"
+    "${TINYUSB_DIR}/src/portable/synopsys/dwc2/dwc2_common.c"
+)
+
+target_compile_options(tinyusb PRIVATE
+    ${CPU_FLAGS}
+    -std=gnu11 -Wall -Wextra -Wpedantic -Wno-unused-parameter
+)
+
+target_compile_definitions(tinyusb PRIVATE
+    STM32F401xC
+)
+
+target_include_directories(tinyusb PUBLIC
+    "${TINYUSB_DIR}/src"
+    "usb/include"
+    "../3rd_party/cmsis_device_f4/include"
+    "../3rd_party/cmsis_core"
+)
+
+target_link_libraries(firmware PRIVATE tinyusb)
 
 target_compile_definitions(firmware PRIVATE
     STM32F401xC
