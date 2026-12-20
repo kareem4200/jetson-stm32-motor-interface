@@ -8,6 +8,13 @@
 #include "stm32f401xc.h"
 
 
+#define PWM_FREQUENCY_HZ  10000U
+
+typedef struct {
+    int8_t applied_duty_cycle;
+    int8_t target_duty_cycle;
+} motor_state_t;
+
 static motor_state_t motor_states[4] = {
     {0, 0}, // MOTOR_FRONT_LEFT
     {0, 0}, // MOTOR_FRONT_RIGHT

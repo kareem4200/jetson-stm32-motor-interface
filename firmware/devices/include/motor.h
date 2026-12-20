@@ -2,17 +2,11 @@
 
 #include "board.h"
 
-#define PWM_FREQUENCY_HZ  10000U
-
 typedef enum {
     MOTOR_STATUS_ERROR,
     MOTOR_STATUS_OK
 } motor_status_t;
 
-typedef struct {
-    int8_t applied_duty_cycle;
-    int8_t target_duty_cycle;
-} motor_state_t;
 
 motor_status_t motors_init(void);
 motor_status_t motor_set_duty_cycle(motor_id_t motor_id, int8_t duty);
