@@ -7,9 +7,8 @@
 
 typedef enum {
     MOTOR_STATUS_ERROR,
-    MOTOR_STATUS_OK
+    MOTOR_STATUS_OK,
 } motor_status_t;
-
 
 motor_status_t motors_init(void);
 motor_status_t motor_set_duty_cycle(motor_id_t motor_id, int8_t duty);

@@ -2,29 +2,28 @@
 #include <stdint.h>
 
 #include "gpio.h"
-#include "usb.h"
-#include "tusb.h"
 #include "stm32f401xc.h"
-
+#include "tusb.h"
+#include "usb.h"
 
 static const gpio_config_t usb_pins_config = {
     .mode = GPIO_MODE_ALTERNATE,
     .otype = GPIO_OTYPE_PUSH_PULL,
     .pupd = GPIO_PUPD_NONE,
     .ospeed = GPIO_OSPEED_VERY_HIGH,
-    .af = 10
+    .af = 10,
 };
 
 static const tusb_rhport_init_t dev_init = {
     .role = TUSB_ROLE_DEVICE,
-    .speed = TUSB_SPEED_FULL
+    .speed = TUSB_SPEED_FULL,
 };
 
 static usb_status_t usb_configure_pins() {
     gpio_status_t status_11 = gpio_init(GPIOA, 11, &usb_pins_config);
     gpio_status_t status_12 = gpio_init(GPIOA, 12, &usb_pins_config);
 
-    if((status_11 != GPIO_STATUS_OK) || (status_12 != GPIO_STATUS_OK)) {
+    if ((status_11 != GPIO_STATUS_OK) || (status_12 != GPIO_STATUS_OK)) {
         return USB_ERROR_INIT;
     }
 
@@ -35,7 +34,7 @@ static usb_status_t usb_verify_clock() {
     bool pll = ((RCC->CFGR & RCC_CFGR_SWS_Msk) >> RCC_CFGR_SWS_Pos) == 2U;
     bool pll_src = ((RCC->PLLCFGR & RCC_PLLCFGR_PLLSRC_Msk) >> RCC_PLLCFGR_PLLSRC_Pos);
 
-    if(!(pll & pll_src)) {
+    if (!(pll & pll_src)) {
         return USB_ERROR_CLOCK;
     }
 
@@ -45,7 +44,7 @@ static usb_status_t usb_verify_clock() {
 
     uint32_t usb_clock = (HCLK * n) / (m * q);
 
-    if(usb_clock != USB_CLK) {
+    if (usb_clock != USB_CLK) {
         return USB_ERROR_CLOCK;
     }
 
@@ -55,7 +54,6 @@ static usb_status_t usb_verify_clock() {
 static void usb_enable_peripheral_clock() {
 
     RCC->AHB2ENR |= RCC_AHB2ENR_OTGFSEN;
-
 }
 
 usb_status_t usb_init() {
@@ -64,7 +62,7 @@ usb_status_t usb_init() {
 
     status = usb_verify_clock();
 
-    if(status != USB_OK) {
+    if (status != USB_OK) {
         return USB_ERROR_CLOCK;
     }
 
@@ -72,7 +70,7 @@ usb_status_t usb_init() {
 
     status = usb_configure_pins();
 
-    if(status != USB_OK) {
+    if (status != USB_OK) {
         return USB_ERROR_INIT;
     }
 
@@ -95,5 +93,4 @@ void usb_reset();
 void OTG_FS_IRQHandler() {
 
     tusb_int_handler(0, true);
-
 }

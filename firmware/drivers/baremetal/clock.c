@@ -1,20 +1,14 @@
 #include <stdbool.h>
 
-#include "stm32f401xc.h"
 #include "clock.h"
+#include "stm32f401xc.h"
 
 static const uint32_t AHB_PRESCALER_TABLE[16] = {
-    1U, 1U, 1U, 1U, 1U, 1U, 1U, 1U,
-    2U, 4U, 8U, 16U, 64U, 128U, 256U, 512U
-};
+    1U, 1U, 1U, 1U, 1U, 1U, 1U, 1U, 2U, 4U, 8U, 16U, 64U, 128U, 256U, 512U};
 
-static const uint32_t APB_PRESCALER_TABLE[8] = {
-    1U, 1U, 1U, 1U, 2U, 4U, 8U, 16U
-};
+static const uint32_t APB_PRESCALER_TABLE[8] = {1U, 1U, 1U, 1U, 2U, 4U, 8U, 16U};
 
-static const uint32_t PLLP_PRESCALER_TABLE[4] = {
-    2U, 4U, 6U, 8U
-};
+static const uint32_t PLLP_PRESCALER_TABLE[4] = {2U, 4U, 6U, 8U};
 
 static clock_status_t clock_hsi_init() {
     uint32_t timeout = CLOCK_STARTUP_POLL_LIMIT;
@@ -43,26 +37,22 @@ static clock_status_t clock_hse_init() {
 }
 
 clock_status_t clock_init(clock_src_t clk_src, clock_src_t pll_src) {
-    if(clk_src != PLL_CLOCK && 
-        clk_src != HSI_CLOCK &&
-        clk_src != HSE_CLOCK) {
+    if (clk_src != PLL_CLOCK && clk_src != HSI_CLOCK && clk_src != HSE_CLOCK) {
         return CLOCK_ERROR_INVALID_CLK_SRC;
     }
 
-    if(clk_src == PLL_CLOCK && 
-        pll_src != HSI_CLOCK &&
-        pll_src != HSE_CLOCK) {
+    if (clk_src == PLL_CLOCK && pll_src != HSI_CLOCK && pll_src != HSE_CLOCK) {
         return CLOCK_ERROR_INVALID_PLL_SRC;
     }
 
     uint32_t timeout = CLOCK_STARTUP_POLL_LIMIT;
     clock_status_t status;
 
-    switch(clk_src) {
+    switch (clk_src) {
         case HSI_CLOCK:
             status = clock_hsi_init();
 
-            if(status == CLOCK_ERROR_TIMEOUT) {
+            if (status == CLOCK_ERROR_TIMEOUT) {
                 return CLOCK_ERROR_TIMEOUT;
             }
 
@@ -81,11 +71,11 @@ clock_status_t clock_init(clock_src_t clk_src, clock_src_t pll_src) {
             RCC->CFGR &= ~RCC_CFGR_PPRE1;
 
             break;
-    
+
         case HSE_CLOCK:
             status = clock_hse_init();
 
-            if(status == CLOCK_ERROR_TIMEOUT) {
+            if (status == CLOCK_ERROR_TIMEOUT) {
                 return CLOCK_ERROR_TIMEOUT;
             }
 
@@ -104,10 +94,10 @@ clock_status_t clock_init(clock_src_t clk_src, clock_src_t pll_src) {
             RCC->CFGR &= ~RCC_CFGR_PPRE1;
 
             break;
-            
+
         case PLL_CLOCK:
-            if(((RCC->CFGR & RCC_CFGR_SWS) >> RCC_CFGR_SWS_Pos) != 2U) {
-                RCC->CR &= ~RCC_CR_PLLON;  // make sure PLL is disabled
+            if (((RCC->CFGR & RCC_CFGR_SWS) >> RCC_CFGR_SWS_Pos) != 2U) {
+                RCC->CR &= ~RCC_CR_PLLON; // make sure PLL is disabled
             } else {
                 // PLL is used as sysclk
                 return CLOCK_ERROR;
@@ -123,33 +113,32 @@ clock_status_t clock_init(clock_src_t clk_src, clock_src_t pll_src) {
 
             // init pll src clk
             uint8_t m_val;
-            if(pll_src == HSI_CLOCK) {
+            if (pll_src == HSI_CLOCK) {
                 status = clock_hsi_init();
-                if(status == CLOCK_ERROR_TIMEOUT) {
-                    return CLOCK_ERROR_TIMEOUT; 
+                if (status == CLOCK_ERROR_TIMEOUT) {
+                    return CLOCK_ERROR_TIMEOUT;
                 }
                 m_val = 16U;
-                RCC->PLLCFGR &= ~RCC_PLLCFGR_PLLSRC;    // selct HSI as PLLSRC
-            }
-            else if(pll_src == HSE_CLOCK) {
+                RCC->PLLCFGR &= ~RCC_PLLCFGR_PLLSRC; // selct HSI as PLLSRC
+            } else if (pll_src == HSE_CLOCK) {
                 status = clock_hse_init();
-                if(status == CLOCK_ERROR_TIMEOUT) {
+                if (status == CLOCK_ERROR_TIMEOUT) {
                     return CLOCK_ERROR_TIMEOUT;
                 }
                 m_val = 25U;
-                RCC->PLLCFGR |= RCC_PLLCFGR_PLLSRC;    // selct HSE as PLLSRC
+                RCC->PLLCFGR |= RCC_PLLCFGR_PLLSRC; // selct HSE as PLLSRC
             }
 
             // to read from flash memory the LATENCY need to be written to
             // flash register depending on operating voltage
-            // and CPU (HCLK) frequency (set to maximum 84 MHz) 
+            // and CPU (HCLK) frequency (set to maximum 84 MHz)
             // see table 6 and table 20 in reference manual
             FLASH->ACR = (FLASH->ACR & ~FLASH_ACR_LATENCY_Msk) | FLASH_ACR_LATENCY_2WS;
             // the mask covers only 3 bits and the actual bits are 4 in the register
             // discrepancy between ST header and ref manual but works for me I only need 2 bits
             timeout = CLOCK_STARTUP_POLL_LIMIT;
-            while((FLASH->ACR & FLASH_ACR_LATENCY_Msk) != 2U) {
-                if(timeout == 0U) {
+            while ((FLASH->ACR & FLASH_ACR_LATENCY_Msk) != 2U) {
+                if (timeout == 0U) {
                     return CLOCK_ERROR_TIMEOUT;
                 }
                 timeout--;
@@ -198,22 +187,22 @@ uint32_t clock_get_hclk_hz(void) {
     uint8_t hpre_idx = (RCC->CFGR & RCC_CFGR_HPRE) >> RCC_CFGR_HPRE_Pos;
     uint32_t hpre = AHB_PRESCALER_TABLE[hpre_idx];
 
-    if(hsi) {
+    if (hsi) {
         return 16000000U / hpre;
-    } else if(hse) {
+    } else if (hse) {
         return 25000000U / hpre;
-    } else if(pll) {
+    } else if (pll) {
         bool pll_src = ((RCC->PLLCFGR & RCC_PLLCFGR_PLLSRC_Msk) >> RCC_PLLCFGR_PLLSRC_Pos);
         uint8_t m = ((RCC->PLLCFGR & RCC_PLLCFGR_PLLM_Msk) >> RCC_PLLCFGR_PLLM_Pos);
         uint16_t n = ((RCC->PLLCFGR & RCC_PLLCFGR_PLLN_Msk) >> RCC_PLLCFGR_PLLN_Pos);
         uint8_t p_idx = ((RCC->PLLCFGR & RCC_PLLCFGR_PLLP) >> RCC_PLLCFGR_PLLP_Pos);
         uint8_t p = PLLP_PRESCALER_TABLE[p_idx];
 
-        if(pll_src == true) {
+        if (pll_src == true) {
             // HSE source
             uint32_t sysclk = ((25000000U / m) * n) / p;
             return sysclk / hpre;
-        } else if(pll_src == false) {
+        } else if (pll_src == false) {
             // HSI source
             uint32_t sysclk = ((16000000U / m) * n) / p;
             return sysclk / hpre;

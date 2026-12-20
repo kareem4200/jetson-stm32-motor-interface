@@ -8,12 +8,12 @@
 typedef enum {
     HSI_CLOCK,
     HSE_CLOCK,
-    PLL_CLOCK
+    PLL_CLOCK,
 } clock_src_t;
 
 typedef enum {
     CLOCK_BUS_APB1,
-    CLOCK_BUS_APB2
+    CLOCK_BUS_APB2,
 } clock_bus_t;
 
 typedef enum {

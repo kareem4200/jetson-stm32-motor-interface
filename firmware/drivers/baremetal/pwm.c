@@ -1,11 +1,11 @@
-#include <stddef.h>
 #include <stdbool.h>
+#include <stddef.h>
 
-#include "pwm.h"
 #include "clock.h"
+#include "pwm.h"
 
 struct timer_clk_bus_mapping {
-    TIM_TypeDef *timer;
+    TIM_TypeDef* timer;
     int8_t num_channels;
     clock_bus_t bus;
     uint32_t rcc_apbenr_mask;
@@ -21,10 +21,10 @@ static const struct timer_clk_bus_mapping timer_clk_bus_map[8] = {
     {TIM5, 4, CLOCK_BUS_APB1, RCC_APB1ENR_TIM5EN},
     {TIM9, 2, CLOCK_BUS_APB2, RCC_APB2ENR_TIM9EN},
     {TIM10, 1, CLOCK_BUS_APB2, RCC_APB2ENR_TIM10EN},
-    {TIM11, 1, CLOCK_BUS_APB2, RCC_APB2ENR_TIM11EN}
+    {TIM11, 1, CLOCK_BUS_APB2, RCC_APB2ENR_TIM11EN},
 };
 
-pwm_status_t pwm_timer_init(TIM_TypeDef *timer, uint32_t pwm_freq_hz) {
+pwm_status_t pwm_timer_init(TIM_TypeDef* timer, uint32_t pwm_freq_hz) {
     if (timer == NULL || pwm_freq_hz == 0U) {
         return PWM_STATUS_ERROR;
     }
@@ -47,19 +47,21 @@ pwm_status_t pwm_timer_init(TIM_TypeDef *timer, uint32_t pwm_freq_hz) {
         return PWM_STATUS_ERROR;
     }
 
-    // calculate the prescaler value based on the desired frequency and the timer input clock frequency
-    // I only use only pwm frequencies that divide evenly into the timer clock frequency. 
-    // This is not necessay and I could use PSC=0 and ARR = timer_clk_hz // pwm_freq_hz with a small error
+    // calculate the prescaler value based on the desired frequency and the timer input clock
+    // frequency I only use only pwm frequencies that divide evenly into the timer clock frequency.
+    // This is not necessay and I could use PSC=0 and ARR = timer_clk_hz // pwm_freq_hz with a small
+    // error
     uint32_t timer_clk_hz = clock_get_timerclk_hz(bus);
     if (timer_clk_hz == 0U) {
         return PWM_STATUS_ERROR;
     }
 
     if ((timer_clk_hz % pwm_freq_hz) != 0U) {
-        return PWM_STATUS_ERROR; // cannot achieve the desired frequency with integer prescaler and arr
+        return PWM_STATUS_ERROR; // cannot achieve the desired frequency with integer prescaler and
+                                 // arr
     }
 
-    // determine the multiplicative factor to get the desired frequency division and 
+    // determine the multiplicative factor to get the desired frequency division and
     // accept the first valid prescaler and arr pair that fits within the 16-bit limit
     uint16_t prescaler = 0U;
     uint32_t arr = 0U;
@@ -89,13 +91,13 @@ pwm_status_t pwm_timer_init(TIM_TypeDef *timer, uint32_t pwm_freq_hz) {
         (void)RCC->APB1ENR;
     }
 
-    // reset cntr register, by default we are counting up, 
+    // reset cntr register, by default we are counting up,
     // buffer the arr value in preload register. But since it is buffered we need to trigger
     // an update event to load the value into the active register
     timer->CR1 = 0U;
     timer->CR1 |= TIM_CR1_ARPE;
     timer->PSC = prescaler;
-	timer->ARR = arr;
+    timer->ARR = arr;
     timer->CNT = 0U;
     timer->EGR |= TIM_EGR_UG;
     timer->CR1 |= (1U << 0);
@@ -108,7 +110,7 @@ pwm_status_t pwm_timer_init(TIM_TypeDef *timer, uint32_t pwm_freq_hz) {
     return PWM_STATUS_OK;
 }
 
-pwm_status_t pwm_channel_init(TIM_TypeDef *timer, uint8_t channel) {
+pwm_status_t pwm_channel_init(TIM_TypeDef* timer, uint8_t channel) {
     if (timer == NULL || channel == 0U) {
         return PWM_STATUS_ERROR;
     }
@@ -116,7 +118,8 @@ pwm_status_t pwm_channel_init(TIM_TypeDef *timer, uint8_t channel) {
     for (size_t i = 0; i < sizeof(timer_clk_bus_map) / sizeof(timer_clk_bus_map[0]); i++) {
         if (timer_clk_bus_map[i].timer == timer) {
             if (channel > timer_clk_bus_map[i].num_channels) {
-                return PWM_STATUS_ERROR; // channel number exceeds the number of channels for this timer
+                return PWM_STATUS_ERROR; // channel number exceeds the number of channels for this
+                                         // timer
             }
             break;
         }
@@ -126,14 +129,14 @@ pwm_status_t pwm_channel_init(TIM_TypeDef *timer, uint8_t channel) {
     // polatity is active high by default on CCxP
     switch (channel) {
         case 1U:
-            timer->CCER &= ~TIM_CCER_CC1E; // disable output for channel
-            timer->CCER &= ~TIM_CCER_CC1P; // set polarity to active high
-            timer->CCR1 = 0U; // initialize duty cycle to 0%
-            timer->CCMR1 &= ~TIM_CCMR1_CC1S; // set the channel to output mode
-            timer->CCMR1 &= ~TIM_CCMR1_OC1M; // clear the OC1M bits
+            timer->CCER &= ~TIM_CCER_CC1E;              // disable output for channel
+            timer->CCER &= ~TIM_CCER_CC1P;              // set polarity to active high
+            timer->CCR1 = 0U;                           // initialize duty cycle to 0%
+            timer->CCMR1 &= ~TIM_CCMR1_CC1S;            // set the channel to output mode
+            timer->CCMR1 &= ~TIM_CCMR1_OC1M;            // clear the OC1M bits
             timer->CCMR1 |= (6U << TIM_CCMR1_OC1M_Pos); // set to PWM mode 1
-            timer->CCMR1 |= TIM_CCMR1_OC1PE; // enable preload for CCR1
-            timer->CCER |= TIM_CCER_CC1E; // enable output for channel
+            timer->CCMR1 |= TIM_CCMR1_OC1PE;            // enable preload for CCR1
+            timer->CCER |= TIM_CCER_CC1E;               // enable output for channel
             break;
         case 2U:
             timer->CCER &= ~TIM_CCER_CC2E;
@@ -170,7 +173,7 @@ pwm_status_t pwm_channel_init(TIM_TypeDef *timer, uint8_t channel) {
     return PWM_STATUS_OK;
 }
 
-pwm_status_t pwm_set_duty_cycle(TIM_TypeDef *timer, uint8_t channel, uint8_t duty_cycle) {
+pwm_status_t pwm_set_duty_cycle(TIM_TypeDef* timer, uint8_t channel, uint8_t duty_cycle) {
     if (timer == NULL || duty_cycle > 100U) {
         return PWM_STATUS_ERROR;
     }
