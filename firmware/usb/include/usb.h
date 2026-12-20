@@ -1,7 +1,9 @@
 #ifndef USB_H
 #define USB_H
 
-#include "tusb.h"
+#define HCLK    25000000U
+#define USB_CLK 48000000U
+#define RHPORT 0
 
 typedef enum {
     USB_OK,
@@ -11,6 +13,6 @@ typedef enum {
 
 usb_status_t usb_init(void);
 void usb_reset(void);
-void OTG_FS_IRQHandler();
+void OTG_FS_IRQHandler(void);
 
 #endif // USB_H

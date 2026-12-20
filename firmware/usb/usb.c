@@ -1,6 +1,8 @@
-#include <clock.h>
-#include <gpio.h>
-#include <usb.h>
+#include "clock.h"
+#include "gpio.h"
+#include "usb.h"
+
+#include "tusb.h"
 
 
 static const gpio_config_t usb_pins_config = {
@@ -27,10 +29,6 @@ static usb_status_t usb_configure_pins() {
     return USB_OK;
 }
 
-// makes sure:
-// 1. PLL is clock source
-// 2. HSE is the PLL source
-// 3. The USB peripheral clock is 48 MHz
 static usb_status_t usb_verify_clock() {
     bool pll = ((RCC->CFGR & RCC_CFGR_SWS_Msk) >> RCC_CFGR_SWS_Pos) == 2U;
     bool pll_src = ((RCC->PLLCFGR & RCC_PLLCFGR_PLLSRC_Msk) >> RCC_PLLCFGR_PLLSRC_Pos);
@@ -43,9 +41,9 @@ static usb_status_t usb_verify_clock() {
     uint64_t n = ((RCC->PLLCFGR & RCC_PLLCFGR_PLLN_Msk) >> RCC_PLLCFGR_PLLN_Pos);
     uint64_t q = ((RCC->PLLCFGR & RCC_PLLCFGR_PLLQ_Msk) >> RCC_PLLCFGR_PLLQ_Pos);
 
-    uint32_t usb_clock = (25000000U * n) / (m * q);
+    uint32_t usb_clock = (HCLK * n) / (m * q);
 
-    if(usb_clock != 48000000U) {
+    if(usb_clock != USB_CLK) {
         return USB_ERROR_CLOCK;
     }
 
@@ -57,13 +55,6 @@ static void usb_enable_peripheral_clock() {
     RCC->AHB2ENR |= RCC_AHB2ENR_OTGFSEN;
 
 }
-
-// deactivate VBUS sensing and SOF
-// static void usb_configure_vbus_sof() {
-//     // disable VBUS sensing and SOF
-//     USB_OTG_FS->GCCFG = USB_OTG_FS->GCCFG & ~USB_OTG_GCCFG_VBUSASEN;
-//     USB_OTG_FS->GCCFG = USB_OTG_FS->GCCFG & ~USB_OTG_GCCFG_SOFOUTEN;
-// }
 
 usb_status_t usb_init() {
 
@@ -83,7 +74,13 @@ usb_status_t usb_init() {
         return USB_ERROR_INIT;
     }
 
-    tusb_init(0, &dev_init);
+    // vbus sensing off
+    tud_configure_dwc2_t cfg = CFG_TUD_CONFIGURE_DWC2_DEFAULT;
+    cfg.vbus_sensing = false;
+
+    tud_configure(RHPORT, TUD_CFGID_DWC2, &cfg);
+
+    tusb_init(RHPORT, &dev_init);
 
     NVIC_SetPriority(OTG_FS_IRQn, 5U);
     NVIC_EnableIRQ(OTG_FS_IRQn);
