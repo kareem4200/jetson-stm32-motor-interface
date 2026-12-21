@@ -38,6 +38,7 @@ extern "C" {
 #include <stdio.h>
 
 #include "tusb.h"
+#include "stm32f4xx.h"
 
 #if defined(LOGGER_RTT)
 #include "SEGGER_RTT.h"
@@ -70,8 +71,6 @@ extern "C" {
 
 // Example task stacks get extra room when the debug log or SystemView instrumentation is built in
 #define BOARD_STACK_INSTRUMENTED (CFG_TUSB_DEBUG || CFG_TUSB_SYSVIEW)
-
-#define UID_BASE                     0x1FFF7A10UL
 
 //--------------------------------------------------------------------+
 // Board Porting API
