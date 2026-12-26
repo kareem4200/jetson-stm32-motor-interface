@@ -186,7 +186,7 @@ Outstanding tests include protocol framing and CRC validation, malformed-frame r
 
 - [Hardware wiring](docs/wiring.md)
 - [Clock setup](docs/clock_verification.md)
-- [USB CDC bring-up](docs/usb-cdc.md)
+- [USB CDC bring-up](docs/usb_cdc.md)
 - [Motor-interface architecture](docs/architecture.md)
 - [Communication protocol](docs/comm_protocol.md)
 - [Jenkins CI notes](docs/jenkins-ci-notes.md)
