@@ -24,6 +24,7 @@ add_executable(firmware
     devices/motor.c
     bsp/board.c
     usb/usb.c
+    usb/crc.c
     usb/usb_descriptors.c
     startup/startup_stm32f401xx.S
     startup/syscall.c
